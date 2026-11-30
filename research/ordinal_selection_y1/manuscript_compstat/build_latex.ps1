@@ -1,12 +1,14 @@
 # Build the LaTeX submission for Computational Statistics.
 #
 #   powershell -ExecutionPolicy Bypass -File build_latex.ps1          check, package and compile
-#   powershell -ExecutionPolicy Bypass -File build_latex.ps1 -Zip     ... and write compstat_latex_upload.zip
+#   powershell -ExecutionPolicy Bypass -File build_latex.ps1 -Zip     ... and zip the LaTeX upload files
 #   powershell -ExecutionPolicy Bypass -File build_latex.ps1 -Clean   remove compiled and auxiliary files
 #
 # Steps: analysis/check_and_package.py writes the flat submission/ and supplement_package/ folders;
 # submission/main.tex is compiled with pdflatex + BibTeX (Springer Nature template sn-jnl.cls,
-# sn-basic.bst) and supplement_package/supplement.tex with pdflatex (Online Resource 1).
+# sn-basic.bst) and supplement_package/supplement.tex with pdflatex (Online Resource 1);
+# analysis/make_upload.py writes upload_latex/, the files to upload to Editorial Manager, which
+# are then compiled on their own with pdflatex (no BibTeX) into upload_latex_check.pdf.
 # Requires Python 3 and a TeX distribution with pdflatex and bibtex (tested with MiKTeX 25.12).
 param(
     [string]$Python = '',
@@ -17,6 +19,8 @@ $ErrorActionPreference = 'Stop'
 $ms = $PSScriptRoot
 $sub = Join-Path $ms 'submission'
 $sup = Join-Path $ms 'supplement_package'
+$upload = Join-Path $ms 'upload_latex'
+$checkPdf = Join-Path $ms 'upload_latex_check.pdf'
 $zipPath = Join-Path $ms 'compstat_latex_upload.zip'
 $auxPatterns = '*.aux', '*.log', '*.out', '*.blg', '*.toc', '*.fls', '*.fdb_latexmk', '*.synctex.gz'
 
@@ -26,7 +30,7 @@ if ($Clean) {
             Get-ChildItem -Path $d -Filter $p -File -ErrorAction SilentlyContinue | Remove-Item -Force
         }
     }
-    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+    foreach ($p in $zipPath, $checkPdf, $upload) { if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
     Write-Host 'Compiled and auxiliary files removed.'
     return
 }
@@ -86,15 +90,25 @@ foreach ($d in $sub, $sup) {
     foreach ($p in $auxPatterns) { Get-ChildItem -Path $d -Filter $p -File | Remove-Item -Force }
 }
 
+# Editorial Manager upload set (upload_latex/): one self-contained main.tex (numbers and
+# bibliography pasted in), sn-jnl.cls, Fig1-Fig6.pdf and ESM_1.pdf (Online Resource 1).
+& $Python -B (Join-Path $ms 'analysis\make_upload.py') $ms
+if ($LASTEXITCODE) { throw 'make_upload.py reported problems' }
+
+# Verify it the way the EM PDF builder does: the upload files alone, pdflatex only, no BibTeX.
+$check = Join-Path ([IO.Path]::GetTempPath()) ('compstat_emcheck_' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $check | Out-Null
+try {
+    Get-ChildItem $upload -File | Where-Object { $_.Name -ne 'ESM_1.pdf' } | Copy-Item -Destination $check
+    Build-Document $check 'main' $false
+    Copy-Item (Join-Path $check 'main.pdf') $checkPdf -Force
+} finally { Remove-Item $check -Recurse -Force }
+Write-Host "Upload folder: $upload" -ForegroundColor Green
+Write-Host "PDF built from the upload files alone (compare with EM's PDF): $checkPdf" -ForegroundColor Green
+
 if ($Zip) {
-    # Flat upload set: source, template files, figures, .bbl, compiled PDF and Online Resource 1.
-    $stage = Join-Path ([IO.Path]::GetTempPath()) ('compstat_upload_' + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $stage | Out-Null
-    try {
-        Copy-Item (Join-Path $sub '*') $stage
-        Copy-Item (Join-Path $sup 'supplement.pdf') (Join-Path $stage 'Online_Resource_1.pdf')
-        if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-        Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipPath
-    } finally { Remove-Item $stage -Recurse -Force }
+    # The LaTeX files of the upload set (ESM_1.pdf is uploaded separately as supplementary material).
+    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+    Compress-Archive -Path (Get-ChildItem $upload -File | Where-Object { $_.Name -ne 'ESM_1.pdf' }).FullName -DestinationPath $zipPath
     Write-Host "Zip: $zipPath" -ForegroundColor Green
 }
