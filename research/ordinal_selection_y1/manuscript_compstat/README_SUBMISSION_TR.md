@@ -114,7 +114,7 @@ Overleaf'te derlemek için:
 ## Gönderim öncesi durum
 
 - [x] Yazarlar, kurumlar, e-postalar, ORCID'ler ve eşit katkı notu (`main.tex`, Ek Bilgiler, ön yazı)
-- [x] Yapay zekâ kullanım beyanı Methods'ta: "including Claude (Anthropic)". Kullanılan diğer araçları yazarlar teyit etmeli.
+- [x] Yapay zekâ kullanım beyanı Methods'ta (§3.8): Claude Opus 5.5 (Anthropic) ve GPT-6 Luna, GPT-6.1 Terra, GPT-6.1 Sol, GPT-6 Astra (OpenAI). Liste yazarlar tarafından 2026-11-30'da teyit edildi.
 - [x] Funding, Competing interests, Ethics, Author contributions (CRediT)
 - [x] Code availability (V6): repo linki, `compstat-v2` etiketi, yeniden üretim rehberi ve ön kayıt commit'i `66e426e`. PO modelinin kodu herkese açık `employee-performance-with-XAI` deposunda (commit `c7f7729`); o deponun lisansı yok, karar sahibine ait.
 - [x] Ön yazıda tarih ve imza
