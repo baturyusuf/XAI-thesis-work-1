@@ -304,7 +304,6 @@ def plain_fix(t):
 def text_runs(s, highlight_placeholders=False):
     """Paragraph LaTeX -> runs. Handles citations, refs, emph, inline math, ensuremath."""
     s = latex_accents(expand_macros(s))
-    s = re.sub(r'\\url\{([^{}]*)\}', lambda m: m.group(1), s)
     s = re.sub(r'\\label\{[^}]*\}', '', s)
     s = re.sub(r'\\cite(p|t|alp)(?:\[([^\]]*)\])?(?:\[([^\]]*)\])?\{([^}]*)\}',
                lambda m: cite('cite' + m.group(1), (m.group(2) or '').strip(), (m.group(3) or '').strip(), m.group(4)), s)
@@ -312,11 +311,11 @@ def text_runs(s, highlight_placeholders=False):
     s = re.sub(r'\\ref\{([^}]*)\}', lambda m: LABELS[m.group(1)], s)
     s = s.replace('\\par', ' ')
     s = re.sub(r'\\texttt\{([^{}]*)\}', lambda m: m.group(1).replace('\\_', '_'), s)
-    # tokenise into math / emph / text
+    # tokenise into math / emph / bold / url / text
     runs = []
     pos = 0
     pattern = re.compile(r'\$((?:[^$\\]|\\.)*?)\$|\\emph\{((?:[^{}]|\{[^{}]*\})*)\}|\\textbf\{((?:[^{}]|\{[^{}]*\})*)\}'
-                         r'|\\ensuremath\{((?:[^{}]|\{[^{}]*\})*)\}')
+                         r'|\\ensuremath\{((?:[^{}]|\{[^{}]*\})*)\}|\\url\{([^{}]*)\}')
     for m in pattern.finditer(s):
         if m.start() > pos:
             runs.append({'t': plain_fix(s[pos:m.start()])})
@@ -327,10 +326,12 @@ def text_runs(s, highlight_placeholders=False):
             for r in text_runs(m.group(2)):
                 r['i'] = True
                 runs.append(r)
-        else:
+        elif m.group(3) is not None:
             for r in text_runs(m.group(3)):
                 r['b'] = True
                 runs.append(r)
+        else:
+            runs.append({'t': m.group(5), 'link': m.group(5)})  # clickable in Word and PDF
         pos = m.end()
     if pos < len(s):
         runs.append({'t': plain_fix(s[pos:])})
