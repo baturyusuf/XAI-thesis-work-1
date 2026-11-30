@@ -437,7 +437,7 @@ def number_labels(body):
     sec = sub = 0
     counters = {'table': 0, 'figure': 0, 'eq': 0, 'prop': 0, 'rem': 0}
     env_stack = []
-    for m in re.finditer(r'\\(section|subsection)\{([^}]*)\}(\\label\{([^}]*)\})?|\\begin\{(table|figure|equation|proposition|remark|longtable)\}|\\label\{([^}]*)\}|\\caption\{', body):
+    for m in re.finditer(r'\\(section|subsection)\{([^}]*)\}(\\label\{([^}]*)\})?|\\begin\{(table|sidewaystable|figure|equation|proposition|remark|longtable)\}|\\label\{([^}]*)\}|\\caption\{', body):
         if m.group(1) == 'section':
             sec += 1; sub = 0
             if m.group(4):
@@ -448,7 +448,7 @@ def number_labels(body):
                 LABELS[m.group(4)] = f'{sec}.{sub}'
         elif m.group(5):
             env = m.group(5)
-            key = {'table': 'table', 'longtable': 'table', 'figure': 'figure', 'equation': 'eq', 'proposition': 'prop',
+            key = {'table': 'table', 'sidewaystable': 'table', 'longtable': 'table', 'figure': 'figure', 'equation': 'eq', 'proposition': 'prop',
                    'remark': 'rem'}[env]
             counters[key] += 1
             env_stack.append(key)
@@ -478,7 +478,7 @@ def parse_main(src):
     pat = re.compile(
         r'\\section\*?\{([^}]*)\}(?:\\label\{[^}]*\})?'
         r'|\\subsection\{([^}]*)\}(?:\\label\{[^}]*\})?'
-        r'|\\begin\{(table|figure|enumerate|align\*|equation\*|equation|proposition|proof|remark)\}(\[[^\]]*\])?(.*?)\\end\{\3\}'
+        r'|\\begin\{(table|sidewaystable|figure|enumerate|align\*|equation\*|equation|proposition|proof|remark)\}(\[[^\]]*\])?(.*?)\\end\{\3\}'
         r'|\\bmhead\{([^}]*)\}'
         r'|\\AUTHORNOTE\{([^}]*)\}'
         r'|\\backmatter'
@@ -518,9 +518,9 @@ def parse_main(src):
             env, opt, inner = m.group(3), (m.group(4) or '').strip('[]'), m.group(5)
             lab = re.search(r'\\label\{([^}]*)\}', inner)
             num = LABELS.get(lab.group(1)) if lab else None
-            if env == 'table':
+            if env in ('table', 'sidewaystable'):
                 cap = re.search(r'\\caption\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}', inner, flags=re.S).group(1)
-                tab = re.search(r'\\input\{tables/([^}]*)\}', inner).group(1)
+                tab = re.search(r'\\(?:input|tablebody)\{tables/([^}]*)\}', inner).group(1)
                 rows, seps = table_rows(MS / 'tables' / (tab + '.tex'))
                 B.append({'k': 'table', 'num': num, 'id': tab, 'caption': text_runs(squash(cap)),
                           'header': HEADERS[tab], 'rows': rows, 'seps': seps})
@@ -639,7 +639,7 @@ def parse_supplement(src):
 
     def flush(t):
         nonlocal runin
-        t = squash(re.sub(r'\{\\footnotesize|\\setlength\{[^}]*\}\{[^}]*\}|^\}|\}$', '', t.strip()))
+        t = squash(re.sub(r'\{\\(?:footnotesize|scriptsize)|\\setlength\{[^}]*\}\{[^}]*\}|^\}|\}$', '', t.strip()))
         if not t or t == '}':
             return
         blk = {'k': 'p', 'runs': text_runs(t)}

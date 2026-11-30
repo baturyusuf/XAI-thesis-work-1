@@ -1,0 +1,10 @@
+# Outputs of build_latex.ps1 (regenerated from the sources)
+submission/main.pdf
+submission/main.bbl
+supplement_package/supplement.pdf
+compstat_latex_upload.zip
+*.aux
+*.log
+*.out
+*.blg
+*.synctex.gz

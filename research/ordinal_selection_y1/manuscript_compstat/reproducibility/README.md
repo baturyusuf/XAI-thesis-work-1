@@ -129,7 +129,8 @@ What each step does:
 - **Superseded outputs kept in `analysis/out/`.** `friedman_ranks.csv` and the rows with `model_family == "both"` in `cross_task_inference.csv` treat task–family cells as independent blocks. They are not used in the paper; use `source_level_*.csv` instead.
 - **`source_level.py`** repeats the cross-task tests with the nine primary sources as independent units. It runs Friedman tests with source blocks and Wilcoxon tests with the two model families averaged within each source. It also recomputes the bootstrap intervals of the endpoint-share rule with source clusters. Inputs are aggregate outputs only.
 - **`make_tables.py`** writes `numbers.tex` (every number in the text) and `tables/`. It also enforces claim guards: if a re-analysis changed any qualitative statement in the text, the script stops instead of producing an inconsistent manuscript.
-- **`check_and_package.py`** checks the LaTeX sources and builds flat upload folders.
+- **`check_and_package.py`** checks the LaTeX sources and builds flat upload folders. In `submission/` the generated table bodies are inlined into `main.tex`, the figures are renamed `Fig1.pdf`–`Fig6.pdf` in order of appearance, and the Springer Nature template files `sn-jnl.cls` and `sn-basic.bst` (kept unmodified next to `main.tex`) are added.
+- **`build_latex.ps1`** runs `check_and_package.py` and compiles `submission/main.tex` (pdflatex and BibTeX) and `supplement_package/supplement.tex` (Online Resource 1). With `-Zip` it also writes `compstat_latex_upload.zip`, the flat upload set with the `.bbl`, the compiled PDF and Online Resource 1. It needs a TeX distribution with `pdflatex` and `bibtex`; it was tested with MiKTeX 25.12 on Windows. The compiled files are not tracked.
 - **`analysis/word/build_word.ps1`** builds the Word versions from the same sources.
 
 ## Tests

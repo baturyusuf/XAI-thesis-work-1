@@ -10,6 +10,7 @@
 \usepackage[hidelinks]{hyperref}
 \renewcommand{\thetable}{S\arabic{table}}
 \setlength{\LTcapwidth}{\textwidth}
+\setlength{\emergencystretch}{2em}
 \input{numbers}
 
 \title{Online Resource 1: Supplementary Information\\[4pt]\large Which metric should choose the model? Selection criteria, class weighting and endpoint recall in tabular ordinal classification}
@@ -87,8 +88,8 @@ Task & Fam. & Criterion & QWK & MAE & AMAE & MMAE & Macro-F1 & RPS & $R_0$ & $R_
 \end{longtable}
 }
 
-{\footnotesize
-\setlength{\tabcolsep}{3pt}
+{\scriptsize
+\setlength{\tabcolsep}{2.8pt}
 \begin{longtable}{@{}lllrlrrrrr@{}}
 \caption{Differences relative to QWK selection. $\Delta R_{\mathrm{end}}$ with 95\% paired group-bootstrap interval (conditional on fitted models), the difference in each repeat, and differences in QWK and normalized MAE, AMAE and MMAE.}\label{tab:s-contrasts}\\
 \toprule
@@ -189,7 +190,8 @@ Task & $n$ & $K$ & $K\pi$ (low / high) & Best QWK\\
 \end{longtable}
 }
 
-{\footnotesize
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}lrrllrll@{}}
 \caption{Endpoint-share rule with task-cluster and source-cluster bootstrap intervals. Agreement: share of endpoint--family points whose recall changed in the direction given by the rule (zero changes excluded for AMAE$-$QWK selection); $\rho$: Spearman correlation between the change and $\log(K\pi_c)$. The 95\% percentile intervals resample tasks (as in the main text) or the \NSourcesRule{} primary sources (the two wine tasks form one source), 2000 resamples each.}\label{tab:s-source-rule}\\
 \toprule

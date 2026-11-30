@@ -1,10 +1,13 @@
 """Static checks of the LaTeX sources and a flat submission package.
 
 No TeX installation is needed. Checks: every macro used is defined, every \\input,
-figure and citation resolves, braces/environments/inline math balance, abstract
-length (150-250 words, after macro expansion). Then copies the files into a flat
-`submission/` folder (Editorial Manager does not accept subfolders) with paths
-rewritten, and a separate `supplement/` folder.
+\\tablebody, figure and citation resolves, braces/environments/inline math balance,
+abstract length (150-250 words, after macro expansion). Then writes a flat
+`submission/` folder (Editorial Manager does not accept subfolders): main.tex with
+the generated table bodies inlined and the figures renamed Fig1.pdf, Fig2.pdf, ... in
+order of appearance (journal file naming), refs.bib, numbers.tex and the Springer
+Nature template files sn-jnl.cls and sn-basic.bst; and a separate
+`supplement_package/` folder. build_latex.ps1 then compiles both with pdflatex.
 
 Usage: python check_and_package.py <manuscript dir>
 """
@@ -26,7 +29,9 @@ mathbf boldsymbol bar hat top sqrt varepsilon lambda nu rho chi propto mid dots 
 tabcolsep renewcommand thetable arabic LTcapwidth date endfirsthead endhead endfoot addlinespace large hidelinks
 small normalsize ensuremath sum_ alpha ldots tfrac widehat left right lvert rvert QWKF textbackslash Pr
 Delta beta sim bigl bigr log pi scriptsize url and equalcont lfloor rfloor
+tablebody makeatletter makeatother urlprefix emergencystretch
 '''.split())
+TEMPLATE_FILES = ['sn-jnl.cls', 'sn-basic.bst']   # Springer Nature LaTeX template, unmodified
 
 def strip_comments(t):
     return re.sub(r'(?<!\\)%.*', '', t)
@@ -37,7 +42,7 @@ for name in ('main.tex', 'supplement.tex'):
     for u in sorted(used):
         if u not in macros and u not in KNOWN and not u.startswith(('text', 'math', 'eq', 'end', 'begin')):
             problems.append(f'{name}: unknown or undefined command \\{u}')
-    for f in re.findall(r'\\input\{([^}]+)\}', src):
+    for f in re.findall(r'\\(?:input|tablebody)\{([^}]+)\}', src):
         p = MS / (f if f.endswith('.tex') else f + '.tex')
         if not p.exists():
             problems.append(f'{name}: missing input {f}')
@@ -95,15 +100,33 @@ for d in (sub, sup):
     if d.exists():
         shutil.rmtree(d)
     d.mkdir()
-flat = main.replace('\\input{tables/', '\\input{').replace('{figures/', '{')
+
+
+def inline_table(m):
+    body = (MS / (m.group(1) + '.tex')).read_text(encoding='utf-8').rstrip()
+    return '%% table body inlined from ' + m.group(1) + '.tex\n' + body
+
+
+flat = re.sub(r'^\\tablebody\{(tables/[^}]+)\}[ \t]*$', inline_table, main, flags=re.M)
+if '\\tablebody{' in flat.split('\\begin{document}', 1)[1]:
+    problems.append('main.tex: \\tablebody not on a line of its own; not inlined')
+fig_names = []
+
+
+def rename_figure(m):
+    src = m.group(2)
+    if src not in fig_names:
+        fig_names.append(src)
+    return f'{m.group(1)}{{Fig{fig_names.index(src) + 1}.pdf}}'
+
+
+flat = re.sub(r'(\\includegraphics(?:\[[^\]]*\])?)\{figures/([^}]+\.pdf)\}', rename_figure, flat)
 (sub / 'main.tex').write_text(flat, encoding='utf-8')
-for f in ['refs.bib', 'numbers.tex']:
+for f in ['refs.bib', 'numbers.tex'] + TEMPLATE_FILES:
     shutil.copy2(MS / f, sub / f)
-for t in (MS / 'tables').glob('tab_*.tex'):
-    if not t.name.startswith('tab_s_'):
-        shutil.copy2(t, sub / t.name)
-for fig in (MS / 'figures').glob('*.pdf'):
-    shutil.copy2(fig, sub / fig.name)
+for k, name in enumerate(fig_names, start=1):
+    shutil.copy2(MS / 'figures' / name, sub / f'Fig{k}.pdf')
+print('figures:', ', '.join(f'Fig{k}={name}' for k, name in enumerate(fig_names, start=1)))
 supp = (MS / 'supplement.tex').read_text(encoding='utf-8').replace('\\input{tables/', '\\input{')
 (sup / 'supplement.tex').write_text(supp, encoding='utf-8')
 shutil.copy2(MS / 'numbers.tex', sup / 'numbers.tex')
